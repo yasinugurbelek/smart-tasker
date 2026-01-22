@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: smart-tasker-api
+    restart: unless-stopped
+    working_dir: /var/www
+    volumes:
+      - ./:/var/www
+    networks:
+      - smart-tasker-network
+    depends_on:
+      - db
+
+  nginx:
+    image: nginx:alpine
+    container_name: smart-tasker-nginx
+    restart: unless-stopped
+    ports:
+      - "8000:80"
+    volumes:
+      - ./:/var/www
+      - ./docker/nginx:/etc/nginx/conf.d
+    networks:
+      - smart-tasker-network
+
+  db:
+    image: mysql:8.0
+    container_name: smart-tasker-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: smart_tasker
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_PASSWORD: password
+      MYSQL_USER: smart-tasker
+    ports:
+      - "3306:3306"
+    volumes:
+      - dbdata:/var/lib/mysql
+      - ./docker/mysql/my.cnf:/etc/mysql/conf.d/my.cnf
+    networks:
+      - smart-tasker-network
+networks:
+  smart-tasker-network:
+    driver: bridge
+
+volumes:
+  dbdata:
+    driver: local
